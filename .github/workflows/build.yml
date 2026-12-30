@@ -1,0 +1,27 @@
+name: Build Intel macOS DMG
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile, test and package
+        run: bash scripts/build.sh
+      - name: Upload installable disk image
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenASO-Legacy-Intel-DMG
+          path: |
+            dist/OpenASO-Legacy-0.1.0-Intel.dmg
+            dist/OpenASO-Legacy-0.1.0-Intel.dmg.sha256
+          retention-days: 30
+          if-no-files-found: error
