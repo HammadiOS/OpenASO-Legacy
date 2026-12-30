@@ -532,9 +532,18 @@ struct OpportunitiesView: View {
         }
     }
     func export() {
-        let rows = sortedScans.map { s in
+        var rows: [[String]] = []
+        for s in sortedScans {
             let p = store.workspace.demand(keyword: s.keyword, country: s.country)
-            return [s.keyword,s.country,s.platform.rawValue,p.map { String($0.score) } ?? "",p?.source ?? "",s.competition.map { String($0.score) } ?? "",priority(s).map(String.init) ?? "",s.source.rawValue,String(s.apps.count),s.apps.first?.trackName ?? "",ISO8601DateFormatter().string(from:s.date)]
+            let popularity = p.map { String($0.score) } ?? ""
+            let source = p?.source ?? ""
+            let difficulty = s.competition.map { String($0.score) } ?? ""
+            let priorityText = priority(s).map { String($0) } ?? ""
+            let count = String(s.apps.count)
+            let top = s.apps.first?.trackName ?? ""
+            let observed = ISO8601DateFormatter().string(from:s.date)
+            let row: [String] = [s.keyword, s.country, s.platform.rawValue, popularity, source, difficulty, priorityText, s.source.rawValue, count, top, observed]
+            rows.append(row)
         }
         store.export(CSV.encode([["keyword","country","platform","popularity","popularity_source","difficulty_estimate","priority_estimate","ranking_source","sample_count","top_app","observed_at"]] + rows), name: "opportunities.csv")
     }

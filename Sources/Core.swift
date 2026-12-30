@@ -217,8 +217,14 @@ enum CSV {
     }
     static func search(_ snapshot: SearchSnapshot) -> String {
         let header = ["keyword","country","platform","source","observed_at","sample_position","app_id","title","seller","rating","rating_count","price","competition_estimate"]
-        let rows = snapshot.apps.enumerated().map { i, a in
-            [snapshot.keyword, snapshot.country, snapshot.platform.rawValue, snapshot.source.rawValue, ISO8601DateFormatter().string(from: snapshot.date), String(i+1), String(a.id), a.trackName, a.sellerName ?? "", a.averageUserRating.map { String($0) } ?? "", a.userRatingCount.map { String($0) } ?? "", a.displayPrice, snapshot.competition.map { String($0.score) } ?? ""]
+        var rows: [[String]] = []
+        let observed = ISO8601DateFormatter().string(from: snapshot.date)
+        let competition = snapshot.competition.map { String($0.score) } ?? ""
+        for (i, app) in snapshot.apps.enumerated() {
+            let rating = app.averageUserRating.map { String($0) } ?? ""
+            let count = app.userRatingCount.map { String($0) } ?? ""
+            let row: [String] = [snapshot.keyword, snapshot.country, snapshot.platform.rawValue, snapshot.source.rawValue, observed, String(i+1), String(app.id), app.trackName, app.sellerName ?? "", rating, count, app.displayPrice, competition]
+            rows.append(row)
         }
         return encode([header] + rows)
     }
