@@ -19,9 +19,9 @@ jobs:
       - name: Upload installable disk image
         uses: actions/upload-artifact@v4
         with:
-          name: OpenASO-Legacy-Intel-DMG
+          name: OpenASO-Legacy-0.2.0-Intel-DMG
           path: |
-            dist/OpenASO-Legacy-0.1.0-Intel.dmg
-            dist/OpenASO-Legacy-0.1.0-Intel.dmg.sha256
+            dist/OpenASO-Legacy-0.2.0-Intel.dmg
+            dist/OpenASO-Legacy-0.2.0-Intel.dmg.sha256
           retention-days: 30
           if-no-files-found: error

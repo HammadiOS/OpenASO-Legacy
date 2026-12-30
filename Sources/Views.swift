@@ -36,6 +36,15 @@ import UniformTypeIdentifiers
         next.watches.removeAll { $0.id == id }
         save(next)
     }
+    func mergePopularity(_ incoming: [Popularity]) {
+        guard !incoming.isEmpty else { return }
+        var next = workspace
+        for row in incoming {
+            next.popularity.removeAll { key($0.keyword) == key(row.keyword) && $0.country == row.country && $0.date == row.date && $0.source == row.source }
+            next.popularity.append(row)
+        }
+        save(next)
+    }
     func addPopularity(_ row: Popularity) {
         var next = workspace
         next.popularity.append(row)
@@ -73,11 +82,16 @@ import UniformTypeIdentifiers
 
 private let accent = Color(red: 0.10, green: 0.52, blue: 0.62)
 enum SectionTab: String, CaseIterable, Identifiable {
-    case research = "Keyword Explorer", opportunities = "Opportunity Scanner", watchlist = "Rank Watchlist", metadata = "Metadata Lab", settings = "Data & MCP"
+    case research = "Keyword Explorer", discovery = "Keyword Discovery", opportunities = "Opportunity Scanner", markets = "Market Comparison", gaps = "Competitor Gap Lab", watchlist = "Rank Watchlist", history = "Research Library", metadata = "Metadata Lab", ads = "Apple Ads Popularity", settings = "Data & MCP"
     var id: String { rawValue }
     var icon: String {
         switch self {
         case .research: return "magnifyingglass"
+        case .discovery: return "sparkle.magnifyingglass"
+        case .markets: return "globe"
+        case .gaps: return "bubble.left.and.bubble.right"
+        case .history: return "clock.arrow.circlepath"
+        case .ads: return "chart.bar.fill"
         case .opportunities: return "chart.bar.xaxis"
         case .watchlist: return "chart.line.uptrend.xyaxis"
         case .metadata: return "text.alignleft"
@@ -103,6 +117,7 @@ struct RootView: View {
                         Text("Legacy").font(.caption).foregroundColor(.secondary)
                     }
                 }.padding(.bottom, 18)
+                ScrollView { VStack(alignment: .leading, spacing: 5) {
                 ForEach(SectionTab.allCases) { item in
                     Button {
                         tab = item
@@ -117,19 +132,25 @@ struct RootView: View {
                         .cornerRadius(8)
                     }.buttonStyle(.plain)
                 }
-                Spacer()
+                } }
+                Spacer(minLength: 0)
                 Divider()
                 HStack {
                     Image(systemName: "internaldrive")
                     Text("Local workspace").font(.caption)
                 }.foregroundColor(.secondary).padding(.bottom, 6)
                 Text("\(store.workspace.history.count) samples · \(store.workspace.watches.count) watches").font(.caption2).foregroundColor(.secondary)
-                Text("Version 0.1 · macOS 13+").font(.caption2).foregroundColor(.secondary)
+                Text("Version 0.2 · macOS 13+").font(.caption2).foregroundColor(.secondary)
             }.padding(18).frame(width: 205).background(Color(NSColor.controlBackgroundColor))
             Divider()
             VStack(spacing: 0) {
                 switch tab {
                 case .research: ResearchView()
+                case .discovery: DiscoveryView()
+                case .markets: MarketComparisonView()
+                case .gaps: GapResearchView()
+                case .history: HistoryView()
+                case .ads: AdsView()
                 case .opportunities: OpportunitiesView()
                 case .watchlist: WatchlistView()
                 case .metadata: MetadataView()
@@ -768,11 +789,11 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 9) {
                         Text(Workspace.url.path).font(.caption.monospaced()).textSelection(.enabled)
                         Button("Reveal workspace in Finder") { NSWorkspace.shared.selectFile(Workspace.url.path, inFileViewerRootedAtPath: Workspace.url.deletingLastPathComponent().path) }
-                        Text("No analytics or third-party tracking. Apple requests are sent directly from your Mac. The local JSON file is not a backup; copy it while the app is closed.").font(.caption).foregroundColor(.secondary)
+                        Text("No analytics or third-party tracking. Apple requests are sent directly from your Mac. Optional Apple Ads credentials use macOS Keychain, not the workspace or exports. Back up the workspace while the app is closed.").font(.caption).foregroundColor(.secondary)
                     }.padding(7)
                 }
-                GroupBox("Version 0.1 limitations") {
-                    Text("Live Apple Ads authentication, private App Store Connect access, full keyword ranking pagination, paid campaign analytics, and automatic scheduled refresh are not implemented. Native web results may fail; the app clearly labels its catalog-search fallback. Reviews and pricing are public samples.").font(.caption).foregroundColor(.secondary).padding(7)
+                GroupBox("Version 0.2 limitations") {
+                    Text("App Store Connect private metadata, paid campaign analytics, and automatic scheduled refresh are not implemented. Optional Apple Ads insights require eligible API credentials. Verified web continuation IDs can extend the sample where Apple exposes them. Native web results may fail; the app clearly labels its catalog-search fallback. Reviews and pricing are public samples.").font(.caption).foregroundColor(.secondary).padding(7)
                 }
             }.padding(22)
         }

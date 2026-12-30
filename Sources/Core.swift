@@ -38,7 +38,8 @@ struct StoreApp: Codable, Identifiable, Hashable {
 enum SearchSource: String, Codable {
     case nativePage = "App Store web results (visible sample)"
     case catalogAPI = "iTunes catalog search (fallback)"
-    var native: Bool { self == .nativePage }
+    case nativeExtended = "App Store web results (verified ordered IDs)"
+    var native: Bool { self == .nativePage || self == .nativeExtended }
 }
 
 struct SearchSnapshot: Codable, Identifiable {
@@ -282,6 +283,21 @@ struct AppleResearch {
             let endpoint = try url(host: "apps.apple.com", path: "/\(country)/\(platform.rawValue)/search", query: ["term":keyword])
             let data = try await request(endpoint, html: true)
             let apps = try parseNative(data, keyword: keyword, country: country, platform: platform)
+            if apps.count < count, !apps.isEmpty,
+               let ordered = continuationIDs(data, keyword: keyword, country: country, platform: platform, shown: apps.map(\.id)),
+               ordered.count > apps.count {
+                let wanted = Array(ordered.prefix(count))
+                let tail = wanted.filter { id in !apps.contains(where: { $0.id == id }) }
+                if let hydrated = try? await lookupMany(ids: tail, country: country, platform: platform) {
+                    try Task.checkCancellation()
+                    var byID: [Int64:StoreApp] = [:]
+                    for item in hydrated where tail.contains(item.id) { byID[item.id] = item }
+                    for item in apps { byID[item.id] = item }
+                    if wanted.allSatisfy({ byID[$0] != nil }) {
+                        return SearchSnapshot(keyword:keyword,country:country,platform:platform,source:.nativeExtended,apps:wanted.compactMap { byID[$0] },note:"Verified web order, later IDs hydrated through Apple's catalog; not personalized device results.")
+                    }
+                }
+            }
             return SearchSnapshot(keyword: keyword, country: country, platform: platform, source: .nativePage, apps: Array(apps.prefix(count)), note: "Visible organic web results only; this may not include later results or match a personalized device search.")
         } catch is CancellationError { throw CancellationError() }
         catch {
